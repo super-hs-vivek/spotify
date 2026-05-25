@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Spotify Clone</title>
+  <link href="https://fonts.googleapis.com/css2?family=Circular+Std:wght@400;500;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #1DB954;
+      --green-light: #1ed760;
+      --black: #000000;
+      --bg-base: #121212;
+      --bg-elevated: #1A1A1A;
+      --bg-highlight: #282828;
+      --bg-press: #3E3E3E;
+      --text-base: #FFFFFF;
+      --text-subdued: #A7A7A7;
+      --text-bright-accent: #1DB954;
+      --essential-base: #FFFFFF;
+      --sidebar-width: 240px;
+      --player-height: 90px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-base);
+      color: var(--text-base);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── LAYOUT ─────────────────────────────── */
+    .app-wrapper {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ─────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--black);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .sidebar-top {
+      padding: 24px 12px 8px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px 24px;
+      text-decoration: none;
+    }
+
+    .logo svg { width: 32px; height: 32px; }
+
+    .logo-text {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-base);
+      letter-spacing: -0.5px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 24px;
+      color: var(--text-subdued);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 4px;
+      transition: color 0.1s;
+      cursor: pointer;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      color: var(--text-base);
+    }
+
+    .nav-item.active .nav-icon { color: var(--text-base); }
+
+    .nav-icon { font-size: 1.5rem; width: 24px; text-align: center; }
+
+    .library-section {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+      scrollbar-width: none;
+    }
+
+    .library-section::-webkit-scrollbar { display: none; }
+
+    .library-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px 8px;
+    }
+
+    .library-header span {
+      color: var(--text-subdued);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .library-header button {
+      background: none;
+      border: none;
+      color: var(--text-subdued);
+      cursor: pointer;
+      font-size: 1.25rem;
+      transition: color 0.1s;
+      display: flex;
+    }
+
+    .library-header button:hover { color: var(--text-base); }
+
+    .playlist-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 24px;
+      cursor: pointer;
+      transition: background 0.1s;
+      border-radius: 4px;
+      margin: 0 8px;
+    }
+
+    .playlist-item:hover { background: var(--bg-highlight); }
+
+    .playlist-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--bg-press);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .playlist-info { overflow: hidden; }
+
+    .playlist-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-base);
+    }
+
+    .playlist-meta {
+      font-size: 0.75rem;
+      color: var(--text-subdued);
+      margin-top: 2px;
+    }
+
+    /* ── MAIN CONTENT ────────────────────────── */
+    .main-content {
+      flex: 1;
+      background: linear-gradient(180deg, #1a3a2a 0%, var(--bg-base) 30%);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--bg-press) transparent;
+    }
+
+    .main-content::-webkit-scrollbar { width: 6px; }
+    .main-content::-webkit-scrollbar-thumb { background: var(--bg-press); border-radius: 3px; }
+
+    /* top nav bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: transparent;
+      transition: background 0.3s;
+    }
+
+    .topbar.scrolled { background: rgba(26, 58, 42, 0.95); }
+
+    .topbar-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .topbar-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.7);
+      border: none;
+      color: var(--text-base);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      transition: background 0.1s;
+    }
+
+    .topbar-btn:hover { background: rgba(0,0,0,0.9); }
+
+    .topbar-right { display: flex; gap: 8px; align-items: center; }
+
+    .btn-signup {
+      padding: 8px 20px;
+      background: transparent;
+      border: 1px solid var(--text-subdued);
+      color: var(--text-base);
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.1s;
+      font-family: inherit;
+    }
+
+    .btn-signup:hover { border-color: var(--text-base); transform: scale(1.02); }
+
+    .btn-login {
+      padding: 8px 20px;
+      background: var(--text-base);
+      border: none;
+      color: var(--black);
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.1s;
+      font-family: inherit;
+    }
+
+    .btn-login:hover { background: #e6e6e6; transform: scale(1.02); }
+
+    /* greeting */
+    .greeting-section { padding: 16px 32px 24px; }
+
+    .greeting-section h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .quick-link {
+      display: flex;
+      align-items: center;
+      background: var(--bg-highlight);
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.1s;
+      position: relative;
+    }
+
+    .quick-link:hover { background: var(--bg-press); }
+
+    .quick-link:hover .play-quick {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .quick-link-img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      flex-shrink: 0;
+      font-size: 1.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quick-link span {
+      padding: 0 16px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .play-quick {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 8px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      flex-shrink: 0;
+    }
+
+    .play-quick i { color: black; font-size: 0.8rem; padding-left: 2px; }
+
+    /* sections */
+    .content-section { padding: 0 32px 40px; }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-header h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .section-header a {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-subdued);
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+
+    .section-header a:hover { color: var(--text-base); text-decoration: underline; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border-radius: 8px;
+      padding: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      position: relative;
+    }
+
+    .card:hover { background: var(--bg-highlight); }
+
+    .card:hover .card-play {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card-img-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .card-img {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 4px;
+      object-fit: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+    }
+
+    .card-img.round { border-radius: 50%; }
+
+    .card-play {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    .card-play i { color: black; padding-left: 2px; font-size: 1rem; }
+
+    .card-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--text-subdued);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: 1.4;
+    }
+
+    /* bg swatches for cards */
+    .bg-1 { background: linear-gradient(135deg, #af2896, #509bf5); }
+    .bg-2 { background: linear-gradient(135deg, #e8115b, #ff6437); }
+    .bg-3 { background: linear-gradient(135deg, #148a08, #1db954); }
+    .bg-4 { background: linear-gradient(135deg, #e91429, #c62a2f); }
+    .bg-5 { background: linear-gradient(135deg, #0d73ec, #15883e); }
+    .bg-6 { background: linear-gradient(135deg, #8d67ab, #509bf5); }
+    .bg-7 { background: linear-gradient(135deg, #ba5d07, #e8115b); }
+    .bg-8 { background: linear-gradient(135deg, #503750, #121212); }
+    .bg-9 { background: linear-gradient(135deg, #0d73ec, #af2896); }
+    .bg-10 { background: linear-gradient(135deg, #e8115b, #af2896); }
+
+    /* ── RIGHT PANEL ─────────────────────────── */
+    .right-panel {
+      width: 280px;
+      background: var(--bg-elevated);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-left: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .panel-tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 0 16px;
+    }
+
+    .panel-tab {
+      padding: 16px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-subdued);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 0.1s;
+    }
+
+    .panel-tab.active {
+      color: var(--text-base);
+      border-bottom-color: var(--green);
+    }
+
+    .panel-content { flex: 1; overflow-y: auto; padding: 16px; scrollbar-width: none; }
+    .panel-content::-webkit-scrollbar { display: none; }
+
+    .now-playing-header {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-subdued);
+      margin-bottom: 16px;
+    }
+
+    .np-card {
+      background: var(--bg-highlight);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .np-banner {
+      width: 100%;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5rem;
+    }
+
+    .np-info { padding: 16px; }
+
+    .np-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .np-artist {
+      font-size: 0.8rem;
+      color: var(--text-subdued);
+    }
+
+    .np-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px 16px;
+    }
+
+    .np-actions i {
+      color: var(--text-subdued);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: color 0.1s;
+    }
+
+    .np-actions i:hover { color: var(--text-base); }
+    .np-actions i.active { color: var(--green); }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .queue-item:hover { background: var(--bg-highlight); }
+
+    .queue-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .queue-meta { flex: 1; overflow: hidden; }
+
+    .queue-title {
+      font-size: 0.8rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-artist {
+      font-size: 0.7rem;
+      color: var(--text-subdued);
+    }
+
+    .queue-duration {
+      font-size: 0.75rem;
+      color: var(--text-subdued);
+    }
+
+    /* ── PLAYER ──────────────────────────────── */
+    .player {
+      height: var(--player-height);
+      background: var(--bg-elevated);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 0;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+
+    .player-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+      flex: 0 0 220px;
+    }
+
+    .player-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+
+    .player-track { overflow: hidden; }
+
+    .player-title {
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-artist {
+      font-size: 0.75rem;
+      color: var(--text-subdued);
+    }
+
+    .player-like {
+      margin-left: 12px;
+      color: var(--text-subdued);
+      cursor: pointer;
+      font-size: 1rem;
+      flex-shrink: 0;
+      transition: color 0.1s;
+    }
+
+    .player-like:hover { color: var(--text-base); }
+    .player-like.active { color: var(--green); }
+
+    .player-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .ctrl-btn {
+      background: none;
+      border: none;
+      color: var(--text-subdued);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.1s;
+      display: flex;
+      align-items: center;
+    }
+
+    .ctrl-btn:hover { color: var(--text-base); transform: scale(1.05); }
+    .ctrl-btn.active { color: var(--green); }
+
+    .play-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--text-base);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      padding-left: 2px;
+      transition: transform 0.1s, background 0.1s;
+    }
+
+    .play-btn:hover { transform: scale(1.06); background: #e6e6e6; }
+
+    .progress-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .progress-time {
+      font-size: 0.7rem;
+      color: var(--text-subdued);
+      width: 32px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 4px;
+      background: var(--bg-press);
+      border-radius: 2px;
+      cursor: pointer;
+      position: relative;
+      overflow: visible;
+    }
+
+    .progress-bar:hover .progress-fill { background: var(--green); }
+    .progress-bar:hover .progress-thumb { opacity: 1; }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--text-subdued);
+      border-radius: 2px;
+      width: 37%;
+      transition: background 0.1s;
+      position: relative;
+    }
+
+    .progress-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: white;
+      position: absolute;
+      top: 50%;
+      right: -6px;
+      transform: translateY(-50%);
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+
+    .player-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 200px;
+      flex: 0 0 200px;
+      justify-content: flex-end;
+    }
+
+    .vol-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vol-bar {
+      width: 80px;
+      height: 4px;
+      background: var(--bg-press);
+      border-radius: 2px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .vol-bar:hover .vol-fill { background: var(--green); }
+
+    .vol-fill {
+      height: 100%;
+      background: var(--text-subdued);
+      border-radius: 2px;
+      width: 70%;
+      transition: background 0.1s;
+    }
+
+    .player-icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-subdued);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: color 0.1s;
+      display: flex;
+    }
+
+    .player-icon-btn:hover { color: var(--text-base); }
+
+    /* ── SCROLLBAR ────────────────────────────── */
+    * { scrollbar-width: thin; scrollbar-color: var(--bg-press) transparent; }
+
+    /* ── ANIMATIONS ──────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .greeting-section, .content-section {
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .content-section:nth-child(2) { animation-delay: 0.05s; }
+    .content-section:nth-child(3) { animation-delay: 0.1s; }
+    .content-section:nth-child(4) { animation-delay: 0.15s; }
+
+    /* equalizer animation for active track */
+    @keyframes eq1 { 0%,100%{height:8px}50%{height:16px} }
+    @keyframes eq2 { 0%,100%{height:16px}50%{height:6px} }
+    @keyframes eq3 { 0%,100%{height:12px}50%{height:20px} }
+
+    .eq {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 20px;
+    }
+
+    .eq span {
+      width: 3px;
+      background: var(--green);
+      border-radius: 1px;
+    }
+
+    .eq span:nth-child(1) { animation: eq1 0.8s ease-in-out infinite; }
+    .eq span:nth-child(2) { animation: eq2 0.8s ease-in-out infinite 0.15s; }
+    .eq span:nth-child(3) { animation: eq3 0.8s ease-in-out infinite 0.3s; }
+  </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- ── SIDEBAR ─────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <a class="logo" href="#">
+        <svg viewBox="0 0 24 24" fill="var(--green)">
+          <path d="M12 0C5.372 0 0 5.373 0 12c0 6.628 5.372 12 12 12 6.629 0 12-5.372 12-12 0-6.627-5.371-12-12-12zm5.508 17.31a.748.748 0 01-1.03.248c-2.822-1.724-6.374-2.114-10.56-1.158a.748.748 0 01-.332-1.458c4.579-1.046 8.508-.596 11.675 1.338.353.215.465.676.247 1.03zm1.469-3.267a.936.936 0 01-1.288.308c-3.23-1.985-8.155-2.56-11.977-1.402a.936.936 0 01-.545-1.79c4.368-1.328 9.796-.685 13.503 1.596a.937.937 0 01.307 1.288zm.127-3.399C15.27 8.394 9.31 8.2 6.066 9.176a1.123 1.123 0 01-.65-2.148c3.717-1.127 9.894-.91 13.8 1.598a1.123 1.123 0 01-1.112 1.018z"/>
+        </svg>
+        <span class="logo-text">Spotify</span>
+      </a>
+
+      <a class="nav-item active" href="#">
+        <i class="fas fa-home nav-icon"></i>
+        <span>Home</span>
+      </a>
+      <a class="nav-item" href="#">
+        <i class="fas fa-search nav-icon"></i>
+        <span>Search</span>
+      </a>
+    </div>
+
+    <div class="library-section">
+      <div class="library-header">
+        <span>Your Library</span>
+        <button title="Add playlist"><i class="fas fa-plus"></i></button>
+      </div>
+
+      <!-- playlists -->
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-2" style="border-radius:50%">❤️</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Liked Songs</div>
+          <div class="playlist-meta">Playlist • 347 songs</div>
+        </div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-5">🎵</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Late Night Vibes</div>
+          <div class="playlist-meta">Playlist • 42 songs</div>
+        </div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-3">🎸</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Rock Classics</div>
+          <div class="playlist-meta">Playlist • 89 songs</div>
+        </div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-1">🎹</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Piano Dreams</div>
+          <div class="playlist-meta">Playlist • 21 songs</div>
+        </div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-7">🔥</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Workout Fuel</div>
+          <div class="playlist-meta">Playlist • 63 songs</div>
+        </div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-4">🌙</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Chill Acoustics</div>
+          <div class="playlist-meta">Playlist • 35 songs</div>
+        </div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-9">🌊</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Summer Hits 2024</div>
+          <div class="playlist-meta">Playlist • 78 songs</div>
+        </div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb bg-6">🎧</div>
+        <div class="playlist-info">
+          <div class="playlist-name">Focus Flow</div>
+          <div class="playlist-meta">Playlist • 55 songs</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CONTENT ──────────────────────────── -->
+  <main class="main-content" id="mainContent">
+    <div class="topbar" id="topbar">
+      <div class="topbar-nav">
+        <button class="topbar-btn"><i class="fas fa-chevron-left"></i></button>
+        <button class="topbar-btn"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-signup">Sign up</button>
+        <button class="btn-login">Log in</button>
+      </div>
+    </div>
+
+    <!-- Greeting -->
+    <section class="greeting-section">
+      <h1>Good evening</h1>
+      <div class="quick-links">
+        <div class="quick-link">
+          <div class="quick-link-img bg-2" style="display:flex;align-items:center;justify-content:center;font-size:1.8rem">❤️</div>
+          <span>Liked Songs</span>
+          <div class="play-quick"><i class="fas fa-play"></i></div>
+        </div>
+        <div class="quick-link">
+          <div class="quick-link-img bg-5" style="display:flex;align-items:center;justify-content:center;font-size:1.8rem">🎵</div>
+          <span>Late Night Vibes</span>
+          <div class="play-quick"><i class="fas fa-play"></i></div>
+        </div>
+        <div class="quick-link">
+          <div class="quick-link-img bg-3" style="display:flex;align-items:center;justify-content:center;font-size:1.8rem">🎸</div>
+          <span>Rock Classics</span>
+          <div class="play-quick"><i class="fas fa-play"></i></div>
+        </div>
+        <div class="quick-link">
+          <div class="quick-link-img bg-7" style="display:flex;align-items:center;justify-content:center;font-size:1.8rem">🔥</div>
+          <span>Workout Fuel</span>
+          <div class="play-quick"><i class="fas fa-play"></i></div>
+        </div>
+        <div class="quick-link">
+          <div class="quick-link-img bg-1" style="display:flex;align-items:center;justify-content:center;font-size:1.8rem">🎹</div>
+          <span>Piano Dreams</span>
+          <div class="play-quick"><i class="fas fa-play"></i></div>
+        </div>
+        <div class="quick-link">
+          <div class="quick-link-img bg-9" style="display:flex;align-items:center;justify-content:center;font-size:1.8rem">🌊</div>
+          <span>Summer Hits</span>
+          <div class="play-quick"><i class="fas fa-play"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Charts -->
+    <section class="content-section">
+      <div class="section-header">
+        <h2>Featured Charts</h2>
+        <a href="#">Show all</a>
+      </div>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-2" style="font-size:3.5rem">🇺🇸</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Top 50 - USA</div>
+          <div class="card-desc">The most-played tracks in the United States this week.</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-1" style="font-size:3.5rem">🌍</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Global Top 50</div>
+          <div class="card-desc">Your daily update of the most played songs in the world.</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-5" style="font-size:3.5rem">⬆️</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Viral Hits</div>
+          <div class="card-desc">Trending tracks that are taking over social media.</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-8" style="font-size:3.5rem">🌙</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Late Night Chill</div>
+          <div class="card-desc">Perfect tracks for winding down after a long day.</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-7" style="font-size:3.5rem">🎤</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">New Music Friday</div>
+          <div class="card-desc">All the best new music in one place every Friday.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Made for you -->
+    <section class="content-section">
+      <div class="section-header">
+        <h2>Made For You</h2>
+        <a href="#">Show all</a>
+      </div>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-6" style="font-size:2.5rem">🎯<br/><span style="font-size:0.4em;color:#fff;font-family:sans-serif">DAILY MIX 1</span></div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Daily Mix 1</div>
+          <div class="card-desc">The Weeknd, Drake, Post Malone and more</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-4" style="font-size:2.5rem">🎼<br/><span style="font-size:0.4em;color:#fff;font-family:sans-serif">DAILY MIX 2</span></div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Daily Mix 2</div>
+          <div class="card-desc">Billie Eilish, Olivia Rodrigo, Doja Cat and more</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-9" style="font-size:2.5rem">💎<br/><span style="font-size:0.4em;color:#fff;font-family:sans-serif">DAILY MIX 3</span></div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Daily Mix 3</div>
+          <div class="card-desc">Coldplay, Ed Sheeran, Adele and more</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-10" style="font-size:2.5rem">🔁<br/><span style="font-size:0.4em;color:#fff;font-family:sans-serif">REPEAT REWIND</span></div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Repeat Rewind</div>
+          <div class="card-desc">Catch up on tracks you've been playing on repeat.</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img bg-3" style="font-size:2.5rem">🌱<br/><span style="font-size:0.4em;color:#fff;font-family:sans-serif">DISCOVER WEEKLY</span></div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Discover Weekly</div>
+          <div class="card-desc">Your weekly mixtape of fresh music. Updated every Monday.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Artists you might like -->
+    <section class="content-section">
+      <div class="section-header">
+        <h2>Popular Artists</h2>
+        <a href="#">Show all</a>
+      </div>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img round bg-4" style="font-size:3.5rem">🎤</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">The Weeknd</div>
+          <div class="card-desc">Artist</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img round bg-1" style="font-size:3.5rem">👑</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Drake</div>
+          <div class="card-desc">Artist</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img round bg-8" style="font-size:3.5rem">🌙</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Billie Eilish</div>
+          <div class="card-desc">Artist</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img round bg-2" style="font-size:3.5rem">🎵</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Taylor Swift</div>
+          <div class="card-desc">Artist</div>
+        </div>
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="card-img round bg-5" style="font-size:3.5rem">🎸</div>
+            <div class="card-play"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="card-title">Ed Sheeran</div>
+          <div class="card-desc">Artist</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── RIGHT PANEL ──────────────────────────── -->
+  <aside class="right-panel">
+    <div class="panel-tabs">
+      <div class="panel-tab active" onclick="switchTab(this,'queue')">Queue</div>
+      <div class="panel-tab" onclick="switchTab(this,'lyrics')">Lyrics</div>
+      <div class="panel-tab" onclick="switchTab(this,'related')">Related</div>
+    </div>
+
+    <div class="panel-content" id="panelQueue">
+      <div class="now-playing-header">Now Playing</div>
+      <div class="np-card">
+        <div class="np-banner bg-2">🌙</div>
+        <div class="np-info">
+          <div class="np-title">Blinding Lights</div>
+          <div class="np-artist">The Weeknd</div>
+        </div>
+        <div class="np-actions">
+          <i class="fas fa-heart active" title="Like"></i>
+          <div class="eq"><span></span><span></span><span></span></div>
+          <i class="fas fa-ellipsis-h" title="More"></i>
+        </div>
+      </div>
+
+      <div class="now-playing-header" style="margin-top:20px">Next Up</div>
+      <div class="queue-item">
+        <div class="queue-thumb bg-4">🔥</div>
+        <div class="queue-meta">
+          <div class="queue-title">Save Your Tears</div>
+          <div class="queue-artist">The Weeknd</div>
+        </div>
+        <div class="queue-duration">3:35</div>
+      </div>
+      <div class="queue-item">
+        <div class="queue-thumb bg-1">⭐</div>
+        <div class="queue-meta">
+          <div class="queue-title">Starboy</div>
+          <div class="queue-artist">The Weeknd, Daft Punk</div>
+        </div>
+        <div class="queue-duration">3:50</div>
+      </div>
+      <div class="queue-item">
+        <div class="queue-thumb bg-8">🌙</div>
+        <div class="queue-meta">
+          <div class="queue-title">Die For You</div>
+          <div class="queue-artist">The Weeknd</div>
+        </div>
+        <div class="queue-duration">4:20</div>
+      </div>
+      <div class="queue-item">
+        <div class="queue-thumb bg-5">🎵</div>
+        <div class="queue-meta">
+          <div class="queue-title">Take My Breath</div>
+          <div class="queue-artist">The Weeknd</div>
+        </div>
+        <div class="queue-duration">3:40</div>
+      </div>
+      <div class="queue-item">
+        <div class="queue-thumb bg-9">💜</div>
+        <div class="queue-meta">
+          <div class="queue-title">Sacrifice</div>
+          <div class="queue-artist">The Weeknd</div>
+        </div>
+        <div class="queue-duration">3:08</div>
+      </div>
+      <div class="queue-item">
+        <div class="queue-thumb bg-3">🌿</div>
+        <div class="queue-meta">
+          <div class="queue-title">Out of Time</div>
+          <div class="queue-artist">The Weeknd</div>
+        </div>
+        <div class="queue-duration">3:34</div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ── PLAYER ──────────────────────────────────── -->
+<footer class="player">
+  <div class="player-left">
+    <div class="player-thumb bg-2">🌙</div>
+    <div class="player-track">
+      <div class="player-title">Blinding Lights</div>
+      <div class="player-artist">The Weeknd</div>
+    </div>
+    <i class="fas fa-heart player-like active" id="likeBtn" onclick="toggleLike(this)"></i>
+  </div>
+
+  <div class="player-center">
+    <div class="player-controls">
+      <button class="ctrl-btn" title="Shuffle"><i class="fas fa-random"></i></button>
+      <button class="ctrl-btn" title="Previous"><i class="fas fa-step-backward"></i></button>
+      <button class="play-btn" id="playBtn" onclick="togglePlay(this)" title="Play/Pause">
+        <i class="fas fa-pause" style="color:black"></i>
+      </button>
+      <button class="ctrl-btn" title="Next"><i class="fas fa-step-forward"></i></button>
+      <button class="ctrl-btn active" title="Repeat"><i class="fas fa-redo"></i></button>
+    </div>
+    <div class="progress-bar-wrap">
+      <span class="progress-time">1:23</span>
+      <div class="progress-bar" id="progressBar" onclick="seekTrack(event, this)">
+        <div class="progress-fill" id="progressFill">
+          <div class="progress-thumb"></div>
+        </div>
+      </div>
+      <span class="progress-time">3:20</span>
+    </div>
+  </div>
+
+  <div class="player-right">
+    <button class="player-icon-btn" title="Now Playing View"><i class="fas fa-music"></i></button>
+    <button class="player-icon-btn" title="Lyrics"><i class="fas fa-microphone"></i></button>
+    <button class="player-icon-btn" title="Queue"><i class="fas fa-list"></i></button>
+    <div class="vol-ctrl">
+      <button class="player-icon-btn"><i class="fas fa-volume-up"></i></button>
+      <div class="vol-bar" onclick="setVolume(event, this)">
+        <div class="vol-fill" id="volFill"></div>
+      </div>
+    </div>
+    <button class="player-icon-btn" title="Full Screen"><i class="fas fa-expand-alt"></i></button>
+  </div>
+</footer>
+
+<script>
+  // Topbar scroll effect
+  const mainContent = document.getElementById('mainContent');
+  const topbar = document.getElementById('topbar');
+  mainContent.addEventListener('scroll', () => {
+    topbar.classList.toggle('scrolled', mainContent.scrollTop > 20);
+  });
+
+  // Toggle play/pause
+  function togglePlay(btn) {
+    const icon = btn.querySelector('i');
+    icon.classList.toggle('fa-play');
+    icon.classList.toggle('fa-pause');
+  }
+
+  // Toggle like
+  function toggleLike(el) {
+    el.classList.toggle('active');
+  }
+
+  // Seek in track
+  function seekTrack(e, bar) {
+    const rect = bar.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    document.getElementById('progressFill').style.width = (pct * 100) + '%';
+  }
+
+  // Volume
+  function setVolume(e, bar) {
+    const rect = bar.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    document.getElementById('volFill').style.width = (pct * 100) + '%';
+  }
+
+  // Panel tabs
+  function switchTab(el, tab) {
+    document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  // Simulate progress
+  let progress = 37;
+  setInterval(() => {
+    progress = (progress + 0.05) % 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+  }, 500);
+</script>
+
+</body>
+</html>
